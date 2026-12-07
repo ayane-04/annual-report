@@ -70,6 +70,8 @@ let cachedSalt: string | null = null;
 async function salt(): Promise<string> {
   if (cachedSalt) return cachedSalt;
   const store = counters();
+  const existing = await store.get("salt", { type: "text" });
+  if (existing) return (cachedSalt = existing);
   await store.set("salt", randomId(32), { onlyIfNew: true });
   cachedSalt = (await store.get("salt", { type: "text" })) as string;
   return cachedSalt;
@@ -87,9 +89,7 @@ export async function admit(visitor: string, later: (work: Promise<unknown>) => 
   const day = now.toISOString().slice(0, 10);
   const who = await sha256(`${await salt()}:${day}:${visitor}`);
   if (!(await increment(`visitor/${day}/${who}`, LIMITS.perVisitorPerDay))) return "visitor";
-  const today = await increment(`day/${day}`, LIMITS.perDay);
-  if (!today) return "closed";
+  const [today, month] = await Promise.all([increment(`day/${day}`, LIMITS.perDay), increment(`month/${day.slice(0, 7)}`, LIMITS.perMonth)]);
   if (today === 1) later(sweep(day).catch(() => undefined));
-  if (!(await increment(`month/${day.slice(0, 7)}`, LIMITS.perMonth))) return "closed";
-  return "open";
+  return today && month ? "open" : "closed";
 }

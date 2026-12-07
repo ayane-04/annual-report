@@ -83,7 +83,6 @@ export function FiledReport({ id, initial }: { id: string; initial?: Filed }) {
   const link = `${location.origin}/r/${id}`;
   return (
     <main class="filed">
-      <ReportDocument name={state.filed.name} report={state.filed.report} id={id} filedAt={state.filed.filedAt} />
       <nav class="actions" aria-label="Report actions">
         <button class="button primary" onClick={() => copy(link, "link")}>
           {copied === "link" ? "Link copied" : "Copy link"}
@@ -100,6 +99,7 @@ export function FiledReport({ id, initial }: { id: string; initial?: Filed }) {
           Write another
         </a>
       </nav>
+      <ReportDocument name={state.filed.name} report={state.filed.report} id={id} filedAt={state.filed.filedAt} />
       {confirming && token && (
         <Sheet title="Delete this report?" onClose={() => setConfirming(false)}>
           <p>The link will stop working for everyone. This can't be undone.</p>

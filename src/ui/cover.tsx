@@ -15,7 +15,12 @@ export function Cover() {
   return (
     <main class="cover">
       <form class="cover-page" onSubmit={submit}>
-        <p class="eyebrow">Annual Report and Accounts 2026</p>
+        <div class="cover-top">
+          <p class="eyebrow">Annual Report and Accounts 2026</p>
+          <button type="button" class="link quiet" onClick={() => setPrivacy(true)}>
+            Privacy
+          </button>
+        </div>
         <h1 class="company">
           <label class="sr-only" for="company-name">
             Your first name
@@ -37,14 +42,12 @@ export function Cover() {
             <span class="company-suffix">plc</span>
           </span>
         </h1>
-        <CoverArt name={name.value} />
+        <CoverArt name={name.value} variant="wide" />
+        <CoverArt name={name.value} columns={4} rows={5} variant="tall" />
         <p class="pitch">Five questions. The board publishes your 2026 annual report.</p>
         <div class="cover-actions">
           <button class="button primary" disabled={!ready}>
             Begin
-          </button>
-          <button type="button" class="link" onClick={() => setPrivacy(true)}>
-            Privacy
           </button>
         </div>
       </form>

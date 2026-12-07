@@ -52,7 +52,7 @@ function tile(random: () => number, x: number, y: number, s: number, key: string
   );
 }
 
-export function CoverArt({ name, columns = 6, rows = 4 }: { name: string; columns?: number; rows?: number }) {
+export function CoverArt({ name, columns = 6, rows = 4, variant = "" }: { name: string; columns?: number; rows?: number; variant?: string }) {
   const random = seed(name.trim() || "plc");
   const size = 100;
   const tiles = [];
@@ -60,7 +60,7 @@ export function CoverArt({ name, columns = 6, rows = 4 }: { name: string; column
     for (let col = 0; col < columns; col += 1) tiles.push(tile(random, col * size, row * size, size, `${row}-${col}`));
   }
   return (
-    <svg class="art" viewBox={`0 0 ${columns * size} ${rows * size}`} role="img" aria-label="Cover artwork" preserveAspectRatio="xMidYMid slice">
+    <svg class={`art ${variant}`.trim()} viewBox={`0 0 ${columns * size} ${rows * size}`} role="img" aria-label="Cover artwork" preserveAspectRatio="xMidYMid slice">
       {tiles}
     </svg>
   );

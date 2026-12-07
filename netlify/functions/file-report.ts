@@ -7,12 +7,13 @@ import { admit, save } from "../../server/store.ts";
 
 const MODEL = process.env.REPORT_MODEL ?? "claude-haiku-5-5";
 
-async function draft(answers: Answers, onLine: (line: Line) => void): Promise<Report | null> {
+async function draft(answers: Answers, onLine: (line: Line) => void, stop: AbortSignal): Promise<Report | null> {
   const lines: Line[] = [];
   const reader = new LineReader();
   const usage: Usage = { input: 0, output: 0 };
   const started = Date.now();
-  for await (const chunk of write({ model: MODEL, system: SYSTEM, turns: conversation(answers), maxTokens: 900, signal: AbortSignal.timeout(25000) }, usage)) {
+  const signal = AbortSignal.any([stop, AbortSignal.timeout(25000)]);
+  for await (const chunk of write({ model: MODEL, system: SYSTEM, turns: conversation(answers), maxTokens: 900, signal }, usage)) {
     for (const line of reader.feed(chunk)) {
       lines.push(line);
       onLine(line);
@@ -30,18 +31,41 @@ async function draft(answers: Answers, onLine: (line: Line) => void): Promise<Re
 export default async (req: Request, context: Context) => {
   const answers = parseAnswers(await req.json().catch(() => null));
   if (!answers) return Response.json({ error: "bad-answers" }, { status: 400 });
-  const gate = await admit(context.ip, (work) => context.waitUntil(work));
-  if (gate !== "open") return Response.json({ error: gate }, { status: 429 });
+  const gate = admit(context.ip, (work) => context.waitUntil(work));
+  const stop = new AbortController();
 
   const encoder = new TextEncoder();
   const body = new ReadableStream({
     async start(controller) {
-      const send = (event: object) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      const send = (event: object) =>
+        controller.enqueue(
+          encoder.encode(`${JSON.stringify(event)}
+`),
+        );
+      let open = false;
+      const held: Line[] = [];
+      const onLine = (line: Line) => (open ? send({ t: "line", line }) : held.push(line));
+      const admitted = gate.then((result) => {
+        if (result === "open") {
+          open = true;
+          for (const line of held.splice(0)) send({ t: "line", line });
+        } else stop.abort();
+        return result;
+      });
+      admitted.catch(() => undefined);
       try {
-        let report = await draft(answers, (line) => send({ t: "line", line }));
+        let report = await draft(answers, onLine, stop.signal).catch((error) => {
+          if (stop.signal.aborted) return null;
+          throw error;
+        });
+        const result = await admitted;
+        if (result !== "open") {
+          send({ t: "error", error: result });
+          return;
+        }
         if (!report || filler(report).length) {
           send({ t: "redraft" });
-          report = (await draft(answers, (line) => send({ t: "line", line }))) ?? report;
+          report = (await draft(answers, onLine, stop.signal)) ?? report;
         }
         if (!report) {
           send({ t: "error", error: "draft" });
