@@ -8,7 +8,7 @@ It's at https://your-annual-report.netlify.app. I made it for week 2 of Netlify 
 
 ## How it's built
 
-[netlify/functions/file-report.ts](netlify/functions/file-report.ts) sends the answers to Claude Haiku 5.5 through Netlify AI Gateway and streams the reply to the page line by line, so the report is typeset while the board writes it. The house style is in [shared/prompt.ts](shared/prompt.ts): a set of rules and eight worked examples, of which each report sees two that share none of its answers. Each report also gets two small props drawn from its answers and a shape for the cover, the chair's opening, the outlook and the audit, so two people who tap the same answers still get different reports.
+[netlify/functions/file-report.ts](netlify/functions/file-report.ts) sends the answers to Claude Haiku 5.5 through Netlify AI Gateway and streams the reply to the page line by line, so the report is typeset while the board writes it. The house style is in [shared/prompt.ts](shared/prompt.ts): a set of rules and eight worked examples, of which each report sees two that share none of its answers. Each report also gets two small props drawn from its answers, a date, an opening for the chair's statement and one of five audit forms, so two people who tap the same answers still get different reports. A report that invents people the answers never mentioned is redrafted once.
 
 Every report is written once and stored in Netlify Blobs, then served from storage and Netlify's cache, never regenerated. Deleting one purges it from the cache. A daily cap, a cap for each credit cycle and a per-connection limit, kept in Blobs with conditional writes, hold the AI spend to a fixed ceiling.
 
