@@ -1,0 +1,107 @@
+export interface Kpi {
+  label: string;
+  value: string;
+  change: string;
+}
+
+export interface Report {
+  tagline: string;
+  kpis: Kpi[];
+  chair: string;
+  risks: string[];
+  outlook: string;
+  audit: string;
+}
+
+export type Line =
+  | { kind: "tagline"; text: string }
+  | { kind: "kpi"; kpi: Kpi }
+  | { kind: "chair" | "risk" | "outlook" | "audit"; text: string };
+
+const KINDS = { TAGLINE: "tagline", KPI: "kpi", CHAIR: "chair", RISK: "risk", OUTLOOK: "outlook", AUDIT: "audit" } as const;
+
+const LIMITS = { tagline: 80, label: 40, value: 12, change: 24, chair: 700, risk: 200, outlook: 300, audit: 300 };
+
+function tidy(text: string, limit: number): string {
+  return text
+    .replace(/\*\*|__|`/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/^["']|["']$/g, "")
+    .trim()
+    .slice(0, limit)
+    .trim();
+}
+
+export function parseLine(raw: string): Line | null {
+  const match = /^\s*[-*]?\s*\**(TAGLINE|KPI|CHAIR|RISK|OUTLOOK|AUDIT)\**\s*:\s*(.+)$/.exec(raw);
+  if (!match) return null;
+  const kind = KINDS[match[1] as keyof typeof KINDS];
+  const body = match[2];
+  if (kind === "kpi") {
+    const parts = body.split("|").map((p) => p.trim());
+    if (parts.length !== 3 || parts.some((p) => !p)) return null;
+    return { kind, kpi: { label: tidy(parts[0], LIMITS.label), value: tidy(parts[1], LIMITS.value), change: tidy(parts[2], LIMITS.change) } };
+  }
+  const text = tidy(body, LIMITS[kind]);
+  return text ? { kind, text } : null;
+}
+
+export function assemble(lines: Line[]): Report | null {
+  const report: Report = { tagline: "", kpis: [], chair: "", risks: [], outlook: "", audit: "" };
+  for (const line of lines) {
+    if (line.kind === "kpi") {
+      if (report.kpis.length < 3) report.kpis.push(line.kpi);
+    } else if (line.kind === "risk") {
+      if (report.risks.length < 3) report.risks.push(line.text);
+    } else if (!report[line.kind]) {
+      report[line.kind] = line.text;
+    }
+  }
+  const complete = report.tagline && report.kpis.length === 3 && report.chair && report.risks.length === 3 && report.outlook && report.audit;
+  return complete ? report : null;
+}
+
+export class LineReader {
+  private buffer = "";
+  feed(chunk: string): Line[] {
+    this.buffer += chunk;
+    const parts = this.buffer.split("\n");
+    this.buffer = parts.pop() ?? "";
+    return parts.map(parseLine).filter((line): line is Line => line !== null);
+  }
+  flush(): Line[] {
+    const rest = this.buffer;
+    this.buffer = "";
+    const line = parseLine(rest);
+    return line ? [line] : [];
+  }
+}
+
+const BANNED = [
+  /\bjourney/i,
+  /\brollercoaster/i,
+  /\btestament\b/i,
+  /\bnavigat/i,
+  /\bembrac/i,
+  /\bresilien/i,
+  /\bunprecedented\b/i,
+  /\bdelv/i,
+  /\btapestry\b/i,
+  /\bvibrant\b/i,
+  /\bthriv/i,
+  /\bsynerg/i,
+  /\bleverag/i,
+  /\bgame-?changer/i,
+  /\bself-care\b/i,
+  /\bups and downs\b/i,
+  /\bhere's to\b/i,
+  /\bat the end of the day\b/i,
+  /\blevel(led|ed)? up\b/i,
+  /\u2014/,
+  /!/,
+];
+
+export function filler(report: Report): string[] {
+  const text = [report.tagline, ...report.kpis.flatMap((k) => [k.label, k.value, k.change]), report.chair, ...report.risks, report.outlook, report.audit].join("\n");
+  return BANNED.filter((pattern) => pattern.test(text)).map((pattern) => pattern.source);
+}
