@@ -1,19 +1,20 @@
 import type { Config, Context } from "@netlify/functions";
 import { parseAnswers, type Answers } from "../../shared/answers.ts";
 import { SYSTEM, conversation } from "../../shared/prompt.ts";
+import { propsFor } from "../../shared/props.ts";
 import { LineReader, assemble, filler, type Line, type Report } from "../../shared/report.ts";
 import { write, type Usage } from "../../server/ai.ts";
 import { admit, save } from "../../server/store.ts";
 
-const MODEL = process.env.REPORT_MODEL ?? "claude-haiku-5-5";
+const MODEL = "claude-haiku-5-5";
 
-async function draft(answers: Answers, onLine: (line: Line) => void, stop: AbortSignal): Promise<Report | null> {
+async function draft(answers: Answers, props: string[], onLine: (line: Line) => void, stop: AbortSignal): Promise<Report | null> {
   const lines: Line[] = [];
   const reader = new LineReader();
   const usage: Usage = { input: 0, output: 0 };
   const started = Date.now();
   const signal = AbortSignal.any([stop, AbortSignal.timeout(25000)]);
-  for await (const chunk of write({ model: MODEL, system: SYSTEM, turns: conversation(answers), maxTokens: 900, signal }, usage)) {
+  for await (const chunk of write({ model: MODEL, system: SYSTEM, turns: conversation(answers, props), maxTokens: 900, signal }, usage)) {
     for (const line of reader.feed(chunk)) {
       lines.push(line);
       onLine(line);
@@ -33,6 +34,7 @@ export default async (req: Request, context: Context) => {
   if (!answers) return Response.json({ error: "bad-answers" }, { status: 400 });
   const gate = admit(context.ip, (work) => context.waitUntil(work));
   const stop = new AbortController();
+  const props = propsFor(answers);
 
   const encoder = new TextEncoder();
   const body = new ReadableStream({
@@ -54,7 +56,7 @@ export default async (req: Request, context: Context) => {
       });
       admitted.catch(() => undefined);
       try {
-        let report = await draft(answers, onLine, stop.signal).catch((error) => {
+        let report = await draft(answers, props, onLine, stop.signal).catch((error) => {
           if (stop.signal.aborted) return null;
           throw error;
         });
@@ -65,7 +67,7 @@ export default async (req: Request, context: Context) => {
         }
         if (!report || filler(report).length) {
           send({ t: "redraft" });
-          report = (await draft(answers, onLine, stop.signal)) ?? report;
+          report = (await draft(answers, props, onLine, stop.signal)) ?? report;
         }
         if (!report) {
           send({ t: "error", error: "draft" });

@@ -60,7 +60,13 @@ export function CoverArt({ name, columns = 6, rows = 4, variant = "" }: { name: 
     for (let col = 0; col < columns; col += 1) tiles.push(tile(random, col * size, row * size, size, `${row}-${col}`));
   }
   return (
-    <svg class={`art ${variant}`.trim()} viewBox={`0 0 ${columns * size} ${rows * size}`} role="img" aria-label="Cover artwork" preserveAspectRatio="xMidYMid slice">
+    <svg
+      class={`art ${variant}`.trim()}
+      viewBox={`0 0 ${columns * size} ${rows * size}`}
+      role="img"
+      aria-label="Cover artwork"
+      preserveAspectRatio="xMidYMid slice"
+    >
       {tiles}
     </svg>
   );

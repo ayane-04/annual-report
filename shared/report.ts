@@ -18,7 +18,7 @@ export type Line = { kind: "tagline"; text: string } | { kind: "kpi"; kpi: Kpi }
 
 const KINDS = { TAGLINE: "tagline", KPI: "kpi", CHAIR: "chair", RISK: "risk", OUTLOOK: "outlook", AUDIT: "audit" } as const;
 
-const LIMITS = { tagline: 80, label: 40, value: 12, note: 24, chair: 700, risk: 200, outlook: 300, audit: 300 };
+const LIMITS = { tagline: 80, label: 40, value: 12, note: 32, chair: 700, risk: 200, outlook: 300, audit: 300 };
 
 function tidy(text: string, limit: number): string {
   return text
@@ -39,7 +39,10 @@ export function parseLine(raw: string): Line | null {
     const parts = body.split("|").map((p) => p.trim());
     if (parts.length !== 4 || parts.some((p) => !p)) return null;
     const [label, value, prior, note] = parts;
-    return { kind, kpi: { label: tidy(label, LIMITS.label), value: tidy(value, LIMITS.value), prior: tidy(prior, LIMITS.value), note: tidy(note, LIMITS.note) } };
+    return {
+      kind,
+      kpi: { label: tidy(label, LIMITS.label), value: tidy(value, LIMITS.value), prior: tidy(prior, LIMITS.value), note: tidy(note, LIMITS.note) },
+    };
   }
   const text = tidy(body, LIMITS[kind]);
   return text ? { kind, text } : null;
@@ -101,8 +104,13 @@ const BANNED = [
 ];
 
 export function filler(report: Report): string[] {
-  const text = [report.tagline, ...report.kpis.flatMap((k) => [k.label, k.value, k.prior, k.note]), report.chair, ...report.risks, report.outlook, report.audit].join(
-    "\n",
-  );
+  const text = [
+    report.tagline,
+    ...report.kpis.flatMap((k) => [k.label, k.value, k.prior, k.note]),
+    report.chair,
+    ...report.risks,
+    report.outlook,
+    report.audit,
+  ].join("\n");
   return BANNED.filter((pattern) => pattern.test(text)).map((pattern) => pattern.source);
 }
