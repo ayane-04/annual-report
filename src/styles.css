@@ -165,6 +165,8 @@ button {
 .questions-page {
   width: min(100%, 540px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
   gap: 18px;
   padding: 40px 40px 32px;
   background: var(--paper);
@@ -182,6 +184,10 @@ button {
   letter-spacing: -0.02em;
   font-variation-settings: "opsz" 72;
   overflow-wrap: anywhere;
+}
+
+.cover-name {
+  font-size: clamp(1.6rem, min(14cqi, 190cqi / var(--chars)), 4.2rem);
 }
 
 .company-line {
@@ -706,13 +712,8 @@ button {
     box-shadow: none;
   }
 
-  .cover-page {
-    grid-template-rows: auto auto minmax(180px, 1fr) auto auto;
-    align-content: stretch;
-  }
-
   .cover-page .art {
-    height: 100%;
+    height: clamp(160px, calc(100dvh - 440px), 560px);
     aspect-ratio: auto;
   }
 

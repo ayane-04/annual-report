@@ -21,7 +21,7 @@ export function Cover() {
             Privacy
           </button>
         </div>
-        <h1 class="company">
+        <h1 class="company cover-name" style={{ "--chars": Math.max(6, name.value.length + 4) }}>
           <label class="sr-only" for="company-name">
             Your first name
           </label>
