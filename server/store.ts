@@ -9,7 +9,7 @@ export interface Filed {
   filedAt: string;
 }
 
-export const LIMITS = { perDay: 150, perMonth: 1200, perVisitorPerDay: 8 };
+export const LIMITS = { perDay: 120, perCycle: 900, perVisitorPerDay: 10 };
 
 const reports = () => getStore({ name: "reports", consistency: "strong" });
 const counters = () => getStore({ name: "counters", consistency: "strong" });
@@ -17,8 +17,14 @@ const counters = () => getStore({ name: "counters", consistency: "strong" });
 const ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export function randomId(length: number): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
+  const limit = 256 - (256 % ALPHABET.length);
+  let id = "";
+  while (id.length < length) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(length * 2))) {
+      if (byte < limit && id.length < length) id += ALPHABET[byte % ALPHABET.length];
+    }
+  }
+  return id;
 }
 
 export async function sha256(text: string): Promise<string> {
@@ -85,11 +91,16 @@ async function sweep(day: string): Promise<void> {
 
 export type Gate = "open" | "visitor" | "closed";
 
+// The team's credit allowance renews on the 7th of each month, so the long cap follows that cycle rather than the calendar month.
+function cycle(now: Date): string {
+  return new Date(now.getTime() - 6 * 86_400_000).toISOString().slice(0, 7);
+}
+
 export async function admit(visitor: string, later: (work: Promise<unknown>) => void, now = new Date()): Promise<Gate> {
   const day = now.toISOString().slice(0, 10);
   const who = await sha256(`${await salt()}:${day}:${visitor}`);
   if (!(await increment(`visitor/${day}/${who}`, LIMITS.perVisitorPerDay))) return "visitor";
-  const [today, month] = await Promise.all([increment(`day/${day}`, LIMITS.perDay), increment(`month/${day.slice(0, 7)}`, LIMITS.perMonth)]);
+  const [today, period] = await Promise.all([increment(`day/${day}`, LIMITS.perDay), increment(`cycle/${cycle(now)}`, LIMITS.perCycle)]);
   if (today === 1) later(sweep(day).catch(() => undefined));
-  return today && month ? "open" : "closed";
+  return today && period ? "open" : "closed";
 }

@@ -70,7 +70,7 @@ export function back(): void {
 }
 
 function refusal(status: number, error: unknown): string {
-  if (error === "visitor") return "That's eight reports from you today. The board will take more tomorrow.";
+  if (error === "visitor") return "That's ten reports from you today. The board will take more tomorrow.";
   if (error === "closed") return "The board has stopped taking reports for today. Come back tomorrow.";
   if (status === 429) return "Too many reports from here in one minute. Give the board a moment.";
   return "The board could not agree on a draft. Try again.";
