@@ -40,6 +40,12 @@ test("markdown decoration and stray prose are tolerated", () => {
   assert.equal(parseLine("KPI: Only | two"), null);
 });
 
+test("quotes are only stripped when they wrap the whole field", () => {
+  assert.deepEqual(parseLine("TAGLINE: \"A quiet year\""), { kind: "tagline", text: "A quiet year" });
+  const kpi = parseLine("KPI: Documents in the folder | 47 | 22 | 'final v3' is not final");
+  assert.equal(kpi?.kind === "kpi" && kpi.kpi.note, "'final v3' is not final");
+});
+
 test("an incomplete report is rejected", () => {
   const lines = SAMPLE.split("\n").slice(0, 6).map(parseLine);
   assert.equal(assemble(lines.filter((line) => line !== null)), null);

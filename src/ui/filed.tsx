@@ -81,11 +81,14 @@ export function FiledReport({ id, initial }: { id: string; initial?: Filed }) {
   }
 
   const link = `${location.origin}/r/${id}`;
+  const shareable = "share" in navigator && matchMedia("(pointer: coarse)").matches;
+  const share = () =>
+    shareable ? navigator.share({ title: `${state.filed.name}'s annual report 2026`, url: link }).catch(() => undefined) : copy(link, "link");
   return (
     <main class="filed">
       <nav class="actions" aria-label="Report actions">
-        <button class="button primary" onClick={() => copy(link, "link")}>
-          {copied === "link" ? "Link copied" : "Copy link"}
+        <button class="button primary" onClick={share}>
+          {shareable ? "Share" : copied === "link" ? "Link copied" : "Copy link"}
         </button>
         <button class="button" onClick={() => window.print()}>
           Save as PDF

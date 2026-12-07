@@ -24,7 +24,7 @@ function tidy(text: string, limit: number): string {
   return text
     .replace(/\*\*|__|`/g, "")
     .replace(/\s+/g, " ")
-    .replace(/^["']|["']$/g, "")
+    .replace(/^(["'])(.*)\1$/, "$2")
     .trim()
     .slice(0, limit)
     .trim();

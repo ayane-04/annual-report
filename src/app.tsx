@@ -6,11 +6,21 @@ import { ReportDocument } from "./ui/document.tsx";
 import { FiledReport } from "./ui/filed.tsx";
 import { Questions } from "./ui/questions.tsx";
 
+function progress(report: Partial<Report>): string {
+  if (report.audit) return "Filing the report.";
+  if (report.outlook) return "The auditors are reviewing the accounts.";
+  if ((report.risks?.length ?? 0) === 3) return "The board is looking ahead to 2027.";
+  if (report.chair) return "The board is assessing the risks.";
+  if ((report.kpis?.length ?? 0) === 3) return "The chair is writing a statement.";
+  if (report.tagline) return "The board is agreeing the figures.";
+  return `The board of ${companyName(name.value.trim())} is in session.`;
+}
+
 function Drafting() {
   return (
     <main class="filed drafting">
       <p class="status" role="status">
-        The board is drafting the report for {companyName(name.value.trim())}.
+        {progress(draft.value)}
       </p>
       <ReportDocument name={name.value.trim()} report={draft.value} />
     </main>
