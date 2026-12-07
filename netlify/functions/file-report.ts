@@ -1,7 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { parseAnswers, type Answers } from "../../shared/answers.ts";
 import { SYSTEM, briefFor, conversation, type Brief } from "../../shared/prompt.ts";
-import { LineReader, assemble, filler, type Line, type Report } from "../../shared/report.ts";
+import { LineReader, assemble, concerns, filler, type Line, type Report } from "../../shared/report.ts";
 import { write, type Usage } from "../../server/ai.ts";
 import { admit, save } from "../../server/store.ts";
 
@@ -24,7 +24,15 @@ async function draft(answers: Answers, brief: Brief, onLine: (line: Line) => voi
     onLine(line);
   }
   const report = assemble(lines);
-  console.log(JSON.stringify({ model: MODEL, ...usage, ms: Date.now() - started, complete: !!report, filler: report ? filler(report) : [] }));
+  console.log(
+    JSON.stringify({
+      model: MODEL,
+      ...usage,
+      ms: Date.now() - started,
+      complete: !!report,
+      filler: report ? [...filler(report), ...concerns(report, answers)] : [],
+    }),
+  );
   return report;
 }
 
@@ -64,7 +72,7 @@ export default async (req: Request, context: Context) => {
           send({ t: "error", error: result });
           return;
         }
-        if (!report || filler(report).length) {
+        if (!report || filler(report).length || concerns(report, answers).length) {
           send({ t: "redraft" });
           report = (await draft(answers, brief, onLine, stop.signal)) ?? report;
         }

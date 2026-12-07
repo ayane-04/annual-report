@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LineReader, assemble, filler, parseLine } from "../shared/report.ts";
+import { LineReader, assemble, concerns, filler, parseLine } from "../shared/report.ts";
 
 const SAMPLE = `TAGLINE: Relocation, consolidation and one missing box
 KPI: Boxes packed | 63 | 0 | all-time high
@@ -62,4 +62,17 @@ test("filler words and exclamation marks are flagged", () => {
 test("two habitual tics are trimmed", () => {
   assert.deepEqual(parseLine("CHAIR: I thank the room for its patience."), { kind: "chair", text: "I thank the room." });
   assert.deepEqual(parseLine("RISK: The bin has never once been emptied."), { kind: "risk", text: "The bin has never been emptied." });
+});
+
+test("invented people and lazy figures are caught, but people named in the answers are not", () => {
+  const lines = SAMPLE.split("\n")
+    .map(parseLine)
+    .filter((line) => line !== null);
+  const report = assemble(lines);
+  assert.ok(report);
+  assert.deepEqual(concerns(report, { time: "Moving house", wrong: "Money" }), ["invented landlord", "several figures new in 2026"]);
+  const withMother = { ...report, chair: `${report.chair} My mother helped.` };
+  assert.ok(concerns(withMother, { time: "Moving house", wrong: "Money" }).includes("invented mother"));
+  const withLandlord = { ...report, risks: ["The landlord replies once a quarter.", ...report.risks.slice(1)] };
+  assert.ok(!concerns(withLandlord, { time: "Work", wrong: "My landlord" }).some((c) => c.includes("landlord")));
 });

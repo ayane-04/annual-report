@@ -20,10 +20,11 @@ test("the two examples never share an answer with the person", () => {
   }
 });
 
-test("each brief names a shape for every section and up to two props", () => {
+test("each brief names a date, an opener, an audit form and up to two props", () => {
   for (let i = 0; i < 200; i += 1) {
     const brief = briefFor({ name: "Test", year: "Solid", time: "Work", wrong: "Sleep", plan: "Rest" });
-    assert.ok(brief.cover && brief.opener && brief.outlook && brief.audit);
+    assert.match(brief.date, /^([1-9]|1[0-9]|2[0-8]) [A-Z][a-z]+$/);
+    assert.ok(brief.opener && brief.audit);
     assert.equal(brief.props.length, 2);
   }
 });
@@ -37,5 +38,5 @@ test("the conversation ends with the person's own brief", () => {
   assert.equal(last?.role, "user");
   assert.match(last?.content ?? "", /Company: Kavya plc/);
   assert.match(last?.content ?? "", /Props: /);
-  assert.match(last?.content ?? "", /Shapes: write the cover line as /);
+  assert.match(last?.content ?? "", /Shapes: open the chair's statement on /);
 });
