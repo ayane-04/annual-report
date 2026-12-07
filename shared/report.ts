@@ -23,8 +23,11 @@ const LIMITS = { tagline: 80, label: 40, value: 12, note: 32, chair: 700, risk: 
 function tidy(text: string, limit: number): string {
   return text
     .replace(/\*\*|__|`/g, "")
+    .replace(/ for (its|their) patience/gi, "")
+    .replace(/\bnever once\b/gi, "never")
     .replace(/\s+/g, " ")
-    .replace(/^(["'])(.*)\1$/, "$2")
+    .replace(/^"([^"]*)"$/, "$1")
+    .replace(/^'([^']*)'$/, "$1")
     .trim()
     .slice(0, limit)
     .trim();

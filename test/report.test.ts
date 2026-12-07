@@ -41,9 +41,10 @@ test("markdown decoration and stray prose are tolerated", () => {
 });
 
 test("quotes are only stripped when they wrap the whole field", () => {
-  assert.deepEqual(parseLine("TAGLINE: \"A quiet year\""), { kind: "tagline", text: "A quiet year" });
+  assert.deepEqual(parseLine('TAGLINE: "A quiet year"'), { kind: "tagline", text: "A quiet year" });
   const kpi = parseLine("KPI: Documents in the folder | 47 | 22 | 'final v3' is not final");
   assert.equal(kpi?.kind === "kpi" && kpi.kpi.note, "'final v3' is not final");
+  assert.deepEqual(parseLine('RISK: "final v3" and "final v4" both exist.'), { kind: "risk", text: '"final v3" and "final v4" both exist.' });
 });
 
 test("an incomplete report is rejected", () => {
@@ -56,4 +57,9 @@ test("filler words and exclamation marks are flagged", () => {
   const report = assemble(lines.filter((line) => line !== null));
   assert.ok(report);
   assert.equal(filler(report).length, 2);
+});
+
+test("two habitual tics are trimmed", () => {
+  assert.deepEqual(parseLine("CHAIR: I thank the room for its patience."), { kind: "chair", text: "I thank the room." });
+  assert.deepEqual(parseLine("RISK: The bin has never once been emptied."), { kind: "risk", text: "The bin has never been emptied." });
 });
