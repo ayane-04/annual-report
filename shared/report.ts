@@ -18,7 +18,7 @@ export type Line = { kind: "tagline"; text: string } | { kind: "kpi"; kpi: Kpi }
 
 const KINDS = { TAGLINE: "tagline", KPI: "kpi", CHAIR: "chair", RISK: "risk", OUTLOOK: "outlook", AUDIT: "audit" } as const;
 
-const LIMITS = { tagline: 80, label: 64, value: 12, note: 32, chair: 700, risk: 200, outlook: 300, audit: 300 };
+const LIMITS = { tagline: 80, label: 64, value: 12, note: 40, chair: 700, risk: 200, outlook: 300, audit: 300 };
 
 function tidy(text: string, limit: number): string {
   return text

@@ -15,7 +15,7 @@ const PROPS: Record<string, string[]> = {
     "a borrowed casserole dish",
     "the Sunday video call",
     "a fridge covered in magnets",
-    "a birthday cake for someone else",
+    "a cake tin with a dent",
     "a group photo with someone mid-blink",
     "the good plates",
   ],

@@ -91,9 +91,9 @@ async function sweep(day: string): Promise<void> {
 
 export type Gate = "open" | "visitor" | "closed";
 
-// The team's credit allowance renews on the 7th of each month, so the long cap follows that cycle rather than the calendar month.
+// The team's credit allowance renews on the 6th of each month, so the long cap follows that cycle rather than the calendar month.
 function cycle(now: Date): string {
-  return new Date(now.getTime() - 6 * 86_400_000).toISOString().slice(0, 7);
+  return new Date(now.getTime() - 5 * 86_400_000).toISOString().slice(0, 7);
 }
 
 export async function admit(visitor: string, later: (work: Promise<unknown>) => void, now = new Date()): Promise<Gate> {
