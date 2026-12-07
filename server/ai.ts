@@ -55,7 +55,14 @@ export async function* write(draft: Draft, usage: Usage): AsyncGenerator<string>
       method: "POST",
       signal: draft.signal,
       headers: { "content-type": "application/json", "x-api-key": env("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: draft.model, max_tokens: draft.maxTokens, temperature: 1, system: draft.system, messages: draft.turns, stream: true }),
+      body: JSON.stringify({
+        model: draft.model,
+        max_tokens: draft.maxTokens,
+        thinking: { type: "disabled" },
+        system: draft.system,
+        messages: draft.turns,
+        stream: true,
+      }),
     });
     for await (const data of sse(response)) {
       const event = JSON.parse(data);
